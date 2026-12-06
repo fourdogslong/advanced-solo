@@ -1,0 +1,17 @@
+{
+  "name": "return_audition",
+  "private": true,
+  "version": "0.6.22",
+  "type": "module",
+  "description": "Advanced Solo, a LUNA Add On built with @uaudio/luna-builder-sdk",
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "serve": "ua-builder serve",
+    "install-addon": "ua-builder install",
+    "pack": "ua-builder pack"
+  },
+  "devDependencies": {
+    "@uaudio/luna-builder-sdk": "3.1.2"
+  }
+}

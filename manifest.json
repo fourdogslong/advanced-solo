@@ -1,0 +1,23 @@
+{
+  "package_name": "Advanced Solo",
+  "id": "com.example.return_audition",
+  "title": "Advanced Solo",
+  "version": "0.6.22",
+  "description": "Use LUNA’s native Solo buttons to audition aux returns fed by folder buses.",
+  "categories": [
+    "Mixing & Mastering",
+    "Utility"
+  ],
+  "sdk_version": "3.1.2",
+  "min_luna_version": "3.1.2",
+  "engines": [
+    "luna"
+  ],
+  "html": "index.html",
+  "target": "browser",
+  "unload_on_close": false,
+  "run_hidden": true,
+  "manufacturer": "fourdogslong",
+  "icon": "icon.png",
+  "screenshot": "screenshots/track-list.png"
+}

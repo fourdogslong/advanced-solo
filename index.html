@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Solo</title>
+<style>
+  :root {
+    color-scheme: dark;
+    cursor: default;
+    font: 11px/1.3 Arial, Helvetica, sans-serif;
+    --surface: #363B3E;
+    background-color: var(--surface);
+    background-image:
+      radial-gradient(ellipse 85% 220px at 38% 0%, rgb(255 255 255 / 15%), transparent 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 45%), transparent),
+      linear-gradient(90deg, rgb(0 0 0 / 10%), transparent 22%, transparent 78%, rgb(0 0 0 / 10%)),
+      linear-gradient(to top, rgb(0 0 0 / 45%), transparent);
+
+    background-size:
+  	100% 100%,
+  	100% 100px,
+  	100% 100%,
+  	100% 250px;
+  	
+  	background-position: top, top, center, bottom;
+    background-repeat: no-repeat;
+    min-height: 100vh;
+    
+    color: #d3d8dc;
+    --muted: #9aa0a5;
+    --active: #adcc6a;
+    --panel: #292b2d;
+    --hair: #0d0e0f;
+    --select: #6f8fd6;
+    --button-ink: #1f2123;
+    --ring: #efbe48; --glow: #efbe4880;
+    --solo-glow-core: #ffc249a3; --solo-glow-halo: #efbe487d;
+  }
+  :root[data-background="light"] { --surface: #484c4f; }
+  :root[data-background="dark"] { --surface: #252525; }
+  * { box-sizing: border-box; }
+  body { margin: auto; height: 100vh; height: 100dvh; padding: 8px; }
+  main {
+    --group-gap: 12px; --group-inset: 6px; --button-gap: 5px;
+    height: 100%; display: flex; flex-direction: column; min-height: 0;
+  }
+  main > :not(#track-list) { flex: 0 0 auto; width: 100%; max-width: 360px; margin-inline: auto; }
+  button, input, select { font: inherit; color: inherit; border-radius: 3px; }
+  button {
+    --checker-light: #b9bfc3;
+    --checker-dark: #a7adb1;
+    --button-checker: conic-gradient(var(--checker-light) 0% 25%, var(--checker-dark) 25% 50%,
+      var(--checker-light) 50% 75%, var(--checker-dark) 75% 100%) 0 0 / 2px 2px repeat;
+    min-width: 0;
+    min-height: 26px;
+    padding: 2px 6px;
+    cursor: default;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--button-ink);
+    background: linear-gradient(180deg, #ffffff22, #ffffff0b 14%, transparent 40%),
+      var(--button-checker) var(--checker-light);
+    border: 1px solid var(--hair);
+    border-radius: 2px;
+    box-shadow: inset 1px 0 #e3e6e64f, inset -1px 0 #343a3e4f,
+      inset 0 1px #f0f2f2c0, inset 0 -1px #62696d, 0 1px 1px #0007;
+  }
+  button:not(#active):hover:not(:disabled) { filter: brightness(1.07); }
+  button:not(#active):active:not(:disabled) { filter: brightness(.91); box-shadow: inset 0 1px 3px #171b1f9c; }
+  main button:is(:enabled, [data-busy-lock]) { position: relative; }
+  main button:is(:enabled, [data-busy-lock])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-block: 1px solid #353b4038;
+    border-inline: 1px solid #353b404d;
+    mask-image: linear-gradient(90deg, #000 calc(50% - 6px), transparent calc(50% - 6px) calc(50% + 6px), #000 calc(50% + 6px));
+    pointer-events: none;
+  }
+  button:disabled:not([data-busy-lock]) {
+    --checker-light: #ffffff08;
+    --checker-dark: #00000015;
+    color: #a0a7ab;
+    font-weight: 500;
+    background: var(--button-checker), linear-gradient(180deg, #303537, #393e41);
+    border-radius: 3px;
+    box-shadow: inset 0 1px 2px #151819a6, inset 0 -1px #a0a8ac26, 0 1px #d9e3e511;
+  }
+  button[aria-pressed=true]:not(#active) {
+    background: #fff;
+    box-shadow: inset 0 0 0 2px var(--ring), 0 0 7px var(--glow);
+  }
+  button[aria-pressed=true]:disabled:not([data-busy-lock]) { opacity: .6; }
+  .modes .read, #latch-preview { --ring: #a3cf57; --glow: #a3cf5780; }
+  .modes .latch, .modes .touch, .modes .trim { --ring: #e5483d; --glow: #e5483d80; }
+  #stop-controls button[aria-pressed=true] { animation: armed .55s ease-in-out infinite alternate; }
+  @keyframes armed {
+    from { box-shadow: inset 0 0 0 1px #b49349, 0 0 2px #efbe4840; }
+    to { box-shadow: inset 0 0 0 2px var(--ring), 0 0 9px #efbe48b3; }
+  }
+  @media (prefers-reduced-motion: reduce) { #stop-controls button[aria-pressed=true] { animation: none; } }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 1px solid var(--select); outline-offset: 1px;
+  }
+  p { margin: 5px 2px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+  p:empty { display: none; }
+  [data-hide-messages] [data-panel-message]:not([data-error]) { display: none; }
+  :is([data-panel-message], #settings-backup-status, #settings-export-status)[data-error] { color: #ffc1b7; border-inline-start: 2px solid #e58475; padding-inline-start: 6px; }
+  .row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .modes, .scope, .write-grid, .pass-actions, footer { display: grid; gap: var(--button-gap); }
+  .modes, .scope { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mode-caption { font-size: 10.5px; text-transform: uppercase; margin-inline-start: 5px; }
+  .mode-icon { font-size: 13px; }
+  .utility-icon { font-size: 14px; }
+  .mode-icon, .utility-icon { font-weight: 400; line-height: 1; vertical-align: middle; }
+  .scope { margin-top: 8px; padding-top: 7px; border-top: 1px solid #11171965; }
+  .scope button { min-height: 28px; }
+  .scope .mode-caption { margin-inline-start: 3px; }
+  fieldset { margin: var(--group-gap) 0 0; padding: 0 var(--group-inset) 7px; border: 1px solid #1117194d; border-radius: 3px; min-width: 0; }
+  .mode-section { margin-top: 0; }
+  fieldset > :is(.modes, .write-grid) { margin-top: 5px; }
+  legend { padding: 0 6px; margin: 0 auto; max-width: 100%; }
+  .section-title {
+    display: block; padding: 1px 0; line-height: 13px; text-align: center;
+    font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #c3cacf;
+  }
+  .settings-icon { font-size: 16px; }
+  :is(#message, #stop-result):not([data-error]) { color: #c3eee8; }
+  #join-position { color: #b7e9bd; border-inline-start: 2px solid #79c88a; padding-inline-start: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  dialog {
+    width: min(340px, calc(100% - 20px)); max-height: calc(100% - 20px);
+    color: inherit; background: var(--surface); border: 1px solid var(--hair); border-radius: 4px; padding: 12px; box-shadow: 0 6px 18px #0009;
+  }
+  dialog::backdrop { background: #000a; }
+  dialog h1 { font-size: 15px; margin: 0 0 8px; }
+  dialog .row { margin-top: 8px; }
+  dialog form > .row:last-child { justify-content: flex-end; }
+  :is(#settings-dialog, #smooth-automation-dialog, #settings-export-dialog) button {
+    min-height: 21px;
+    padding: 2px 6px;
+    border: 1px solid #171b1d;
+    border-radius: 3px;
+    background: #42484c;
+    color: #e0e5e8;
+    box-shadow: none;
+    font-weight: 400;
+  }
+  :is(#settings-dialog, #smooth-automation-dialog, #settings-export-dialog) button:disabled {
+    background: #34393c;
+    color: #81898e;
+  }
+  .settings-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .settings-header h1 { margin: 0; }
+  #settings-close { width: 21px; padding: 0; font-size: 16px; line-height: 1; }
+  .clear-confirm:not(:disabled) { color: #fff; background: linear-gradient(180deg, #a35850, #81423c); }
+  input, select { color: inherit; background: var(--panel); border: 1px solid var(--hair); box-shadow: inset 0 1px 2px #0006; padding: 4px 5px; max-width: 100%; }
+  input { width: 7em; }
+  #match-duration:enabled { cursor: text; }
+  .message-setting { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+  .message-setting input { width: auto; margin: 0; accent-color: #adcc6a; }
+  .background-setting { display: grid; gap: 5px; margin-top: 12px; }
+  .glow-setting { grid-template-columns: 1fr auto; align-items: center; }
+  .glow-setting input { grid-column: 1 / -1; width: 100%; margin: 0; padding: 0; accent-color: var(--ring); }
+  .glow-setting output { font-variant-numeric: tabular-nums; }
+  :is(.midi-settings, .settings-hints, .settings-backup) { border-top: 1px solid var(--hair); margin-top: 12px; padding-top: 8px; }
+  .midi-settings h2, .settings-hints summary, .settings-backup h2 { font-size: 13px; font-weight: 700; margin: 0; }
+  #settings-export-text { min-height: 150px; max-height: 45vh; font-family: monospace; width: 100%; margin-top: 8px; box-sizing: border-box; resize: vertical; color: inherit; background: var(--panel); border: 1px solid var(--hair); border-radius: 3px; padding: 4px; }
+  #settings-export-text { min-height: 150px; max-height: 45vh; font-family: monospace; }
+  .settings-hints summary { cursor: pointer; }
+  .settings-hints dl { margin: 8px 0 0; }
+  .settings-hints dt { margin-top: 8px; font-weight: 700; }
+  .settings-hints dd { margin: 2px 0 0; color: var(--muted); line-height: 1.35; }
+
+  .solo-button-flash {
+    position: absolute; inset: 1px; border-radius: 2px; pointer-events: none;
+    background: #fff6d9; animation: solo-button-flash 170ms ease-out both;
+  }
+  @keyframes solo-button-flash { from { opacity: .55; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .solo-button-flash { display: none; } }
+  footer { grid-template-columns: 1fr 28px; margin-top: 10px; }
+  #active[aria-pressed=false]:enabled {
+    color: #c3cacf; background: linear-gradient(180deg, #42484c, #303537);
+    box-shadow: inset 0 1px #ffffff19, 0 1px 1px #0007;
+  }
+  #active[aria-pressed=true]:enabled {
+    color: var(--button-ink);
+    background: #fff;
+    box-shadow: inset 0 0 0 2px var(--ring), 0 0 7px var(--glow);
+    font-weight: 700;
+  }
+  #active[aria-pressed=true]::after { display: none; }
+  #status { min-height: 2.7em; }
+  #track-list {
+    flex: 1 1 auto; min-height: 65px; margin-top: 10px;
+    display: flex; flex-direction: column; border: 1px solid #11171965; border-radius: 3px;
+  }
+  [data-hide-track-list] #track-list { display: none; }
+  #track-list-items { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto; }
+  #track-list-items li {
+    --indent: calc(8px * var(--folder-depth, 0));
+    position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr) 12px 19px 22px;
+    align-items: stretch; min-height: 19px; padding-inline-start: calc(9px + var(--indent));
+    border-top: 1px solid #171c1d; background: #2c3336;
+  }
+  #track-list-items li::before {
+    content: ""; position: absolute; inset: 3px auto 3px 3px; width: 4px;
+    background: var(--track-color); border-radius: 1px;
+  }
+  .track-tree {
+    position: absolute; inset: 0 auto 0 10px; width: var(--indent); pointer-events: none;
+    background: repeating-linear-gradient(90deg, #a8bbbe3d 0 1px, transparent 1px 8px);
+  }
+  .track-tree::after {
+    content: ""; position: absolute; top: 50%; right: 0; width: min(7px, var(--indent));
+    border-top: 1px solid #a8bbbe48;
+  }
+  #track-list-items li[data-selected] { background-color: #3c494f; }
+  #track-list-items li[data-track-hidden] { color: #8a9599; }
+  #track-list-items li button {
+    min-height: 19px; padding: 0 3px; border: 0; border-radius: 0;
+    color: inherit; background: transparent; box-shadow: none; font-weight: 400;
+  }
+  #track-list-items li button::after { display: none; }
+  .track-disclosure { grid-column: 1; line-height: 1; }
+  #track-list-items li .track-select {
+    grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    text-align: left; text-transform: none; min-width: 0;
+  }
+  .track-name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding-inline: 3px; border-radius: 2px;
+  }
+  #track-list-items li .track-select:is(:hover, :active):enabled { filter: none; }
+  #track-list-items li .track-select:hover { background: #ffffff12; }
+  #track-list-items li .track-select[aria-pressed=true] { background: transparent; box-shadow: none; }
+  #track-list-items li .track-select[aria-pressed=true] .track-name {
+    color: #ffdfa0;
+    font-weight: 700;
+    text-shadow: 0 0 3px var(--solo-glow-core);
+    filter: drop-shadow(0 0 5px var(--solo-glow-halo));
+  }
+  .track-meter { grid-column: 3; place-self: center; display: none; height: 13px; gap: 1px; }
+  [data-track-meters] .track-meter { display: flex; }
+  .track-meter > span { width: 3px; height: 13px; background: #161c1e; overflow: hidden; }
+  .track-meter i {
+    display: block; width: 100%; height: 100%; background: #9fc76a;
+    transform: scaleY(var(--meter-level, 0)); transform-origin: bottom;
+  }
+  .track-solo-count { color: #ffe3a0; font-variant-numeric: tabular-nums; }
+  .track-type { grid-column: 4; place-self: center; width: 13px; height: 13px; object-fit: contain; opacity: .78; }
+  #track-list-items li .track-visibility {
+    grid-column: 5; position: relative;
+  }
+  #track-list-items li .track-visibility[aria-pressed]:is(:enabled, :disabled) {
+    background: transparent; box-shadow: none; outline: 0; filter: none;
+  }
+  .track-visibility::before {
+    content: ""; position: absolute; width: 6px; height: 6px; left: 50%; top: 50%;
+    transform: translate(-50%,-50%); border-radius: 50%; border: 1px solid #a3a7a9; background: transparent;
+  }
+  .track-visibility[aria-pressed=true]::before { background: #a3a7a9; }
+  .track-visibility:focus-visible::before { outline: 1px solid #a3a7a9; outline-offset: 2px; }
+  #status:empty { display: block; }
+  [hidden] { display: none !important; }
+</style>
+<main aria-label="Advanced Solo">
+  <fieldset class="mode-section">
+    <legend><span class="section-title">Mode</span></legend>
+    <div class="modes">
+      <button id="latch" class="read" type="button" aria-pressed="false" disabled>Latch</button>
+      <button id="exclusive" class="latch" type="button" aria-pressed="false" disabled>X-Or</button>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend><span class="section-title">Solo</span></legend>
+    <div class="modes">
+      <button id="solo-selected" type="button" disabled>Solo</button>
+      <button id="safe-selected" type="button" disabled>Solo Safe</button>
+      <button id="toggle" type="button" disabled>Toggle</button>
+      <button id="clear" type="button" disabled>Clear All</button>
+    </div>
+  </fieldset>
+  <p id="status" role="status" data-panel-message>Connecting to LUNA…</p>
+  <footer aria-label="Advanced Solo utilities">
+    <button id="active" type="button" aria-pressed="false" disabled>Advanced Solo</button>
+    <button id="settings" type="button" aria-label="Settings" title="Settings"><span class="utility-icon settings-icon" aria-hidden="true">⚙</span></button>
+  </footer>
+  <section id="track-list" aria-label="Track List" hidden>
+    <ul id="track-list-items" aria-label="Track Solo controls"></ul>
+    <p id="track-list-empty">No tracks with Solo controls.</p>
+  </section>
+</main>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <header class="settings-header">
+    <h1 id="settings-title">Settings</h1>
+    <button id="settings-close" type="button" aria-label="Close Settings" title="Close Settings">×</button>
+  </header>
+  <label class="background-setting">Panel background
+    <select id="panel-background">
+      <option value="default">Default</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </label>
+  <label class="message-setting"><input id="show-track-list" type="checkbox" checked> Show Track List</label>
+  <label class="message-setting"><input id="show-track-meters" type="checkbox" checked> Show Track Meters</label>
+  <label class="message-setting"><input id="scroll-arrange" type="checkbox"> Select and Scroll Arrange to Track</label>
+  <label class="message-setting"><input id="show-messages" type="checkbox"> Show messages and warnings</label>
+  <div class="background-setting glow-setting">
+    <label for="solo-glow">Solo Glow Intensity</label>
+    <output id="solo-glow-value" for="solo-glow">75%</output>
+    <input id="solo-glow" type="range" min="0" max="100" step="5" value="75">
+  </div>
+  <section class="midi-settings" aria-labelledby="midi-title">
+    <h2 id="midi-title">MIDI mappings</h2>
+    <div class="row">
+      <select id="midi-action" aria-label="Action to map"></select>
+      <button id="midi-learn" type="button" disabled>MIDI Learn</button>
+      <button id="midi-combo" type="button" disabled>Learn Combo</button>
+      <button id="midi-clear" type="button">Clear Mapping</button>
+    </div>
+    <p id="midi-binding"></p>
+    <label class="background-setting">MIDI LED feedback output
+      <select id="midi-output"><option value="">Off</option></select>
+    </label>
+    <p id="midi-status" role="status"></p>
+  </section>
+  <section class="settings-backup" aria-labelledby="backup-title">
+    <h2 id="backup-title">Settings backup</h2>
+    <p>Export a backup before updating Advanced Solo. If an update resets your settings and MIDI mappings, you’ll need that backup to restore them.</p>
+    <div class="row">
+      <button id="export-settings" type="button">Export Settings</button>
+      <button id="import-settings" type="button">Import Settings</button>
+    </div>
+    <input id="settings-backup-file" type="file" accept=".json,application/json" hidden>
+    <p id="settings-backup-status" role="status"></p>
+  </section>
+  <details class="settings-hints">
+    <summary>Hints</summary>
+    <dl>
+      <dt>Mode</dt>
+      <dd>Latch lets you solo several tracks at once. X-Or makes each new native Solo replace the previous one.</dd>
+      <dt>Advanced Solo</dt>
+      <dd>Turn it on to audition an aux return by itself while keeping its folder sends active. Solo a folder to hear it with its child returns. Turn Advanced Solo off or clear the solos to restore temporary routing. The mode stays active when you close the panel.</dd>
+      <dt>Solo and Solo Safe</dt>
+      <dd>Solo toggles Solo on the selected tracks. Solo Safe keeps the selected tracks audible while other tracks are soloed. If the selection has mixed states, the first press turns them all on.</dd>
+      <dt>Toggle and Clear All</dt>
+      <dd>Toggle temporarily clears the current solos. Press it again to recall them. Clear All clears the solos and forgets the saved selection.</dd>
+      <dt>Track list and Arrange</dt>
+      <dd>Click a track name to toggle Solo. Use the folder arrow to expand or collapse it and the grey dot to show or hide a track in LUNA. Enable Select and Scroll Arrange to Track if you also want a row click to select and reveal the track in Arrange.</dd>
+      <dt>Meters and glow</dt>
+      <dd>Meters show separate left and right bars for stereo tracks and display monitored input while stopped when LUNA reports it. Solo Glow Intensity changes how strongly soloed track names glow.</dd>
+      <dt>MIDI mappings</dt>
+      <dd>Choose an action, click MIDI Learn, then press a MIDI note or CC button. For Learn Combo, hold the modifier first and press the trigger. Map Cycle Mode to switch between Latch and X-Or from one control.</dd>
+      <dt>Settings backup</dt>
+      <dd>Export Settings lets you copy your preferences and MIDI mappings as JSON. Import Settings opens a file picker and applies the selected backup.</dd>
+    </dl>
+  </details>
+</dialog>
+<dialog id="settings-export-dialog" aria-labelledby="settings-export-title">
+  <form method="dialog">
+    <header class="settings-header">
+      <h1 id="settings-export-title">Export Settings</h1>
+      <button type="submit" aria-label="Close export" title="Close export">×</button>
+    </header>
+    <p>Copy the backup, paste it into a plain-text editor, and save it as a .json file.</p>
+    <textarea id="settings-export-text" readonly spellcheck="false" aria-label="Settings backup JSON"></textarea>
+    <p id="settings-export-status" role="status"></p>
+    <div class="row">
+      <button id="copy-settings" type="button" autofocus>Copy</button>
+      <button type="submit">Done</button>
+    </div>
+  </form>
+</dialog>
+<script src="vendor/luna.global.js"></script>
+<script src="settings.js?v=0.6.19"></script>
+<script src="logic.js"></script>
+<script src="main.js"></script>
+</html>
